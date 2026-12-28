@@ -4,7 +4,7 @@ import Combobox from '@/components/Combobox';
 import { PROVINCES, getCitiesOf, getCountiesOf, getTownsOf } from '@/data/chinaRegions';
 
 // 2A开发验证开关：设为 true 显示导出按钮；进入2B后删除此开关和导出按钮。
-const SHOW_EXPORT_BUTTON = false;
+const SHOW_EXPORT_BUTTON = true;
 
 type Gender = '男' | '女' | '其他/不愿透露';
 
