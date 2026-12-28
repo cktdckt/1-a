@@ -3,6 +3,9 @@ import type { FormEvent } from 'react';
 import Combobox from '@/components/Combobox';
 import { PROVINCES, getCitiesOf, getCountiesOf, getTownsOf } from '@/data/chinaRegions';
 
+// 2A开发验证开关：设为 true 显示导出按钮；进入2B后删除此开关和导出按钮。
+const SHOW_EXPORT_BUTTON = false;
+
 type Gender = '男' | '女' | '其他/不愿透露';
 
 interface FormData {
@@ -138,6 +141,7 @@ export default function App() {
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState<SubmittedData | null>(null);
+  const [exportFallbackJson, setExportFallbackJson] = useState<string | null>(null);
 
   const updateField = (field: keyof FormData, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -171,6 +175,44 @@ export default function App() {
     setForm(EMPTY_FORM);
     setErrors({});
     setSubmitted(null);
+    setExportFallbackJson(null);
+  };
+
+  const handleExport = () => {
+    if (!submitted) return;
+    const data = {
+      name: submitted.name || '',
+      gender: submitted.gender || '',
+      birthDate: submitted.birthDate,
+      birthTime: submitted.birthTime,
+      birthPlace: {
+        province: form.province || '',
+        city: form.city || '',
+        district: form.county || '',
+        town: form.town || '',
+      },
+      birthPlaceText: [form.province, form.city, form.county, form.town]
+        .filter(Boolean)
+        .join(' '),
+    };
+    const json = JSON.stringify(data, null, 2);
+    try {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      a.href = url;
+      a.download = `vedic-birth-data-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(
+        now.getDate()
+      )}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportFallbackJson(json);
+    }
   };
 
   const inputClass = (hasError: boolean) =>
@@ -461,6 +503,36 @@ export default function App() {
             <p className="mt-4 border-t border-teal-200 pt-3 text-sm text-teal-800">
               第一阶段完成：表单数据已收集，尚未进行排盘。
             </p>
+            {SHOW_EXPORT_BUTTON && (
+              <button
+                type="button"
+                onClick={handleExport}
+                className="mt-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200"
+              >
+                导出数据（开发用）
+              </button>
+            )}
+          </div>
+        )}
+
+        {SHOW_EXPORT_BUTTON && exportFallbackJson && (
+          <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+            <p className="text-sm font-medium text-gray-700">导出 JSON（下载未成功，请手动复制）</p>
+            <textarea
+              readOnly
+              rows={12}
+              value={exportFallbackJson}
+              className="mt-2 w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-xs text-gray-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(exportFallbackJson).catch(() => {});
+              }}
+              className="mt-3 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200"
+            >
+              复制 JSON
+            </button>
           </div>
         )}
 
